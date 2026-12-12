@@ -14,12 +14,12 @@ async function handleLookup(message) {
   if (!message || message.type !== "TB_LOOKUP") return;
 
   const { isbn, title, author } = message.payload || {};
-  // For now, prefer ISBN. Fall back to title/author later if you choose.
-  const query = normalizeIsbn(isbn) || buildFallbackQuery(title, author);
+  const edition = isbn13(isbn);
+  const query = edition ? cleanIsbn(isbn) : buildFallbackQuery(title, author);
   if (!query) return { ok: false, reason: "no_query" };
 
   const url = thriftbooksSearchUrl(query);
-  const queryType = normalizeIsbn(isbn) ? "isbn" : "text";
+  const queryType = edition ? "isbn" : "text";
 
   // Base response (link-only mode)
   const response = { ok: true, url, queryType };
@@ -31,27 +31,46 @@ async function handleLookup(message) {
     return { ...response, permissionDenied: true };
   }
 
-  // Fetch live price
-  try {
-    const priceData = await fetchThriftBooksPrice(url, query);
-    if (priceData) {
-      return { ...response, ...priceData };
-    }
-  } catch (err) {
-    console.warn("ThriftBooks price fetch failed:", err);
-    // Return link-only on error
+  if (edition) {
+    Object.assign(response, await fetchThriftBooksOffers(url, edition));
   }
 
   return response;
 }
 
-function normalizeIsbn(isbn) {
-  if (!isbn) return "";
-  const cleaned = String(isbn).toUpperCase().replace(/[^0-9X]/g, "");
-  // Accept ISBN-10 (10 chars) or ISBN-13 (13 digits)
-  if (/^\d{13}$/.test(cleaned)) return cleaned;
-  if (/^\d{9}[\dX]$/.test(cleaned)) return cleaned;
-  return "";
+function cleanIsbn(value) {
+  return typeof value === "string" ? value.toUpperCase().replace(/[\s-]/g, "") : "";
+}
+
+function isbn13(value) {
+  const isbn = cleanIsbn(value);
+  if (/^97[89]\d{10}$/.test(isbn)) {
+    return isbn.at(-1) === isbn13CheckDigit(isbn.slice(0, -1)) ? isbn : "";
+  }
+  if (!/^\d{9}[\dX]$/.test(isbn)) return "";
+  const stem = isbn.slice(0, -1);
+  if (isbn.at(-1) !== isbn10CheckDigit(stem)) return "";
+  const prefix = `978${stem}`;
+  return prefix + isbn13CheckDigit(prefix);
+}
+
+function isbn13CheckDigit(stem) {
+  let sum = 0;
+  for (let i = 0; i < stem.length; i++) sum += Number(stem[i]) * (i % 2 ? 3 : 1);
+  return String((10 - sum % 10) % 10);
+}
+
+function isbn10CheckDigit(stem) {
+  let sum = 0;
+  for (let i = 0; i < stem.length; i++) sum += Number(stem[i]) * (10 - i);
+  const digit = (11 - sum % 11) % 11;
+  return digit === 10 ? "X" : String(digit);
+}
+
+function editionPageIsbn(edition) {
+  if (!edition.startsWith("978")) return edition;
+  const stem = edition.slice(3, -1);
+  return stem + isbn10CheckDigit(stem);
 }
 
 function buildFallbackQuery(title, author) {
@@ -74,7 +93,7 @@ function thriftbooksSearchUrl(query) {
 async function checkThriftBooksPermission() {
   try {
     return await browser.permissions.contains({
-      origins: ["*://*.thriftbooks.com/*"]
+      origins: ["https://www.thriftbooks.com/*"]
     });
   } catch (err) {
     console.warn("Permission check failed:", err);
@@ -82,102 +101,91 @@ async function checkThriftBooksPermission() {
   }
 }
 
-async function requestThriftBooksPermission() {
+async function fetchThriftBooksOffers(searchUrl, edition) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const result = { foundEdition: false };
   try {
-    return await browser.permissions.request({
-      origins: ["*://*.thriftbooks.com/*"]
-    });
-  } catch (err) {
-    console.warn("Permission request failed:", err);
-    return false;
-  }
-}
-
-// ThriftBooks price fetching
-async function fetchThriftBooksPrice(searchUrl, isbn) {
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-
-    const response = await fetch(searchUrl, {
-      signal: controller.signal,
-      headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; ThriftBooks Link Extension)"
+    const work = await fetchThriftBooksWork(searchUrl, controller.signal);
+    if (work) {
+      collectOffers(work, edition, result);
+      if (!result.offer) {
+        // ISBN search can redirect to a recommended edition. Select the requested
+        // ISBN explicitly: the default page may omit its in-stock copies.
+        const selection = new URL("item/", work.url);
+        selection.searchParams.set("isbn", editionPageIsbn(edition));
+        const selectedWork = await fetchThriftBooksWork(selection, controller.signal);
+        if (selectedWork?.url.href === work.url.href) collectOffers(selectedWork, edition, result);
       }
-    });
-
-    clearTimeout(timeoutId);
-
-    if (!response.ok) {
-      console.warn("ThriftBooks fetch failed:", response.status);
-      return null;
     }
-
-    const html = await response.text();
-    return parseThriftBooksPrice(html, isbn, searchUrl);
   } catch (err) {
-    if (err.name === "AbortError") {
-      console.warn("ThriftBooks fetch timed out");
-    } else {
-      console.warn("ThriftBooks fetch error:", err);
+    console.warn("ThriftBooks offer lookup failed:", err);
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  const { offer, otherEdition, foundEdition } = result;
+  return foundEdition ? { offer, otherEdition } : {};
+}
+
+async function fetchThriftBooksWork(url, signal) {
+  const response = await fetch(url, { signal, credentials: "omit", referrerPolicy: "no-referrer" });
+  if (!response.ok) return null;
+
+  const source = new URL(response.url);
+  if (source.origin !== "https://www.thriftbooks.com") return null;
+  const workPath = source.pathname.match(/^(\/w\/[^/]+\/\d+\/)(?:item\/)?$/);
+  if (!workPath) return null;
+
+  // ThriftBooks serializes its offer rows in the server-rendered Next.js
+  // payload. Free text and work-level prices do not identify particular copies.
+  const html = await response.text();
+  const script = html.match(/<script\b[^>]*\s+id\s*=\s*["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script\s*>/i);
+  if (!script) return null;
+  const formats = JSON.parse(script[1])?.props?.pageProps?.data?.formats;
+  return Array.isArray(formats) ? { url: new URL(workPath[1], source), formats } : null;
+}
+
+function collectOffers(work, edition, result) {
+  for (const format of work.formats) {
+    if (offerIsbn(format?.fallbackCondition) === edition) result.foundEdition = true;
+    if (!Array.isArray(format?.conditions)) continue;
+    for (const row of format.conditions) {
+      const isbn = offerIsbn(row);
+      if (!isbn) continue;
+      const exact = isbn === edition;
+      if (exact) result.foundEdition = true;
+      const { price, quantity } = row;
+      if (!Number.isFinite(price) || price <= 0 || !(quantity > 0) ||
+          row.isBackorder || row.isPreOrder || row.hasShipCountryRestriction) continue;
+
+      const key = exact ? "offer" : "otherEdition";
+      if (!result[key] || price < result[key].price) result[key] = makeOffer(row, isbn, work.url);
     }
-    return null;
   }
 }
 
-function parseThriftBooksPrice(html, isbn, url) {
-  // ThriftBooks search/browse pages have prices we can extract
-  // Strategy 1: Exact ISBN match (highest confidence)
-  // Strategy 2: Work-level "from" price (multiple editions available)
-  // Strategy 3: vpitem global variable (if redirected to work page)
+function offerIsbn(row) {
+  const isbn = isbn13(row?.isbn);
+  const ean = isbn13(row?.ean);
+  return isbn && ean && isbn !== ean ? "" : isbn || ean;
+}
 
-  const isbnNormalized = isbn.replace(/[^0-9X]/gi, "");
-
-  // Strategy 1: Look for exact ISBN nearby price (within 500 chars)
-  const isbnPattern = new RegExp(`${isbnNormalized}.{0,500}?\\$(\\d+\\.\\d{2})`, "i");
-  const reversePattern = new RegExp(`\\$(\\d+\\.\\d{2}).{0,500}?${isbnNormalized}`, "i");
-
-  let match = html.match(isbnPattern) || html.match(reversePattern);
-
-  if (match && match[1]) {
-    return {
-      price: parseFloat(match[1]),
-      currency: "USD",
-      priceType: "exact"
-    };
+function makeOffer(row, isbn, workUrl) {
+  const url = new URL(workUrl);
+  // ThriftBooks uses ASINs as selectors for some formats with a valid EAN.
+  const selector = /^B[A-Z0-9]{9}$/.test(row.isbn) ? row.isbn : editionPageIsbn(isbn);
+  url.searchParams.set("isbn", selector);
+  if (Number.isSafeInteger(row.idIq) && row.idIq > 0) url.searchParams.set("idiq", row.idIq);
+  const offer = { price: row.price, url: url.href };
+  if (typeof row.name === "string" && row.name.trim()) offer.condition = row.name.trim();
+  if (typeof row.estimatedShippingMessage === "string" && row.estimatedShippingMessage.trim()) {
+    offer.shippingEstimate = row.estimatedShippingMessage.trim();
   }
-
-  // Strategy 2: Extract work-level "from" price
-  // Pattern: "See All X Editions from $XX.XX" or "from $XX.XX"
-  const fromPricePattern = /(?:editions?\s+)?from\s+\$(\d+\.\d{2})/i;
-  const fromMatch = html.match(fromPricePattern);
-
-  if (fromMatch && fromMatch[1]) {
-    return {
-      price: parseFloat(fromMatch[1]),
-      currency: "USD",
-      priceType: "from"
-    };
+  if (Number.isFinite(row.shippingSurcharge) && row.shippingSurcharge > 0) {
+    offer.shippingSurcharge = row.shippingSurcharge;
   }
-
-  // Strategy 3: Extract vpitem.price from embedded JSON
-  // ThriftBooks embeds this on work pages when ISBN redirects
-  const vpitemPattern = /"price":\s*(\d+\.\d{2})/;
-  const vpitemMatch = html.match(vpitemPattern);
-
-  if (vpitemMatch && vpitemMatch[1]) {
-    const price = parseFloat(vpitemMatch[1]);
-    // Sanity check: book prices are typically $1-$100
-    if (price >= 1 && price <= 100) {
-      return {
-        price,
-        currency: "USD",
-        priceType: "from"
-      };
-    }
-  }
-
-  return null;
+  return offer;
 }
 
 browser.runtime.onMessage.addListener((message, sender, sendResponse) => {

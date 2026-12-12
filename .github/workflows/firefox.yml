@@ -1,0 +1,49 @@
+name: Firefox Add-ons
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firefox-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  firefox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+      - name: Test extension and submission logic
+        run: node --test tests/*.test.*
+      - name: Package and lint the Firefox add-on
+        id: package
+        shell: bash
+        run: |
+          zip_path=$(sh scripts/package-firefox.sh)
+          source_dir=$(mktemp -d "$RUNNER_TEMP/firefox.XXXXXX")
+          unzip -q "$zip_path" -d "$source_dir"
+          npx --yes web-ext@10.9.0 lint --no-config-discovery --warnings-as-errors --source-dir "$source_dir"
+          printf 'zip_path=%s\n' "$zip_path" >> "$GITHUB_OUTPUT"
+      - name: Submit a new version to Mozilla Add-ons
+        if: >-
+          github.repository == 'alexander-vyh/thriftbooks-amazon-extension' &&
+          github.ref == 'refs/heads/main' &&
+          (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+          vars.AMO_PUBLISH_ENABLED == 'true'
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+          ZIP_PATH: ${{ steps.package.outputs.zip_path }}
+        run: node scripts/submit-firefox.mjs "$ZIP_PATH"
