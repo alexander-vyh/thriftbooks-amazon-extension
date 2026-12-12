@@ -11,7 +11,7 @@ See ThriftBooks offers for the same edition while browsing compatible Amazon US 
 - **Link-only fallback**: Keeps the ThriftBooks search link when prices cannot be verified or ThriftBooks access is unavailable
 - **Amazon US only**: Looks for ISBNs on `www.amazon.com` book pages.
 
-Firefox 0.2.5 targets desktop Firefox 142 or later. The separate Chrome development build is not part of this release.
+The separate Chrome development build is not part of the Firefox release.
 
 ## Installation
 
