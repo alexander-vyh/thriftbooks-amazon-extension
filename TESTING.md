@@ -40,5 +40,7 @@ Run `node --test tests/*.test.*` to exercise offer matching, display, and the Fi
 | Requested edition omitted from the default retailer page | Check the requested ISBN before showing a fallback |
 | Other edition only | Primary ISBN search link and separate other-edition offer |
 | No verified price, no access, or offline | ISBN search link; no guessed price |
+| Click **Find at a library** on an ISBN-10 or ISBN-13 page | WorldCat opens in a new tab with that ISBN; no WorldCat lookup before clicking |
+| ThriftBooks lookup fails | Library link remains available |
 | Shipping total unavailable | Item price is not presented as a delivered price |
 | Non-book or missing ISBN | No injection |

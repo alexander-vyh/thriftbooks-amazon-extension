@@ -65,6 +65,20 @@
   font-size: 14px;
 }
 
+.tb-library {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.tb-offers + .tb-library {
+  margin-top: 8px;
+}
+
+.tb-library .tb-link {
+  font-weight: 400;
+  text-decoration: underline;
+}
+
 /* Loading state */
 .tb-loading {
   opacity: 0.8;

@@ -15,24 +15,18 @@
   const isbn = findIsbnOnPage();
   if (!isbn) return;
 
-  // Inject loading state immediately
-  const container = injectLoadingState(isbn);
-  if (!container) return;
-
-  // Fetch data from background
+  const offers = injectBookPanel(isbn);
   const resp = await browser.runtime.sendMessage({
     type: "TB_LOOKUP",
     payload: { isbn }
-  });
+  }).catch(() => null);
 
-  if (!resp || !resp.ok || !resp.url) {
-    // Remove loading state if fetch failed
-    container.remove();
+  if (!resp?.ok || !resp.url) {
+    offers.remove();
     return;
   }
 
-  // Update UI with result
-  updateThriftbooksLink(container, resp, isbn);
+  updateThriftbooksLink(offers, resp, isbn);
 })();
 
 function findIsbnOnPage() {
@@ -120,14 +114,15 @@ function extractIsbn(text) {
   return "";
 }
 
-function injectLoadingState(isbn) {
+function injectBookPanel(isbn) {
   const anchorTarget =
     document.querySelector("#buybox") ||
     document.querySelector("#rightCol") ||
     document.querySelector("#centerCol") ||
     document.body;
 
-  const box = createWidgetElement("div", "tb-box tb-loading");
+  const box = createWidgetElement("div", "tb-box");
+  const offers = createWidgetElement("div", "tb-offers tb-loading");
   const row = createWidgetElement("div", "tb-row");
   const header = createWidgetElement("div", "tb-header");
   header.append(
@@ -135,13 +130,18 @@ function injectLoadingState(isbn) {
     createWidgetElement("span", "tb-link-text", "Checking ThriftBooks..."),
   );
   row.append(header, createWidgetElement("div", "tb-sub", `ISBN: ${isbn}`));
-  box.append(row);
+  offers.append(row);
+
+  const librarySearch = `https://search.worldcat.org/search?q=${encodeURIComponent(`bn:${isbn}`)}`;
+  const library = createWidgetElement("div", "tb-library");
+  library.append(createExternalLink(librarySearch, "Find at a library"));
+  box.append(offers, library);
 
   anchorTarget.prepend(box);
-  return box;
+  return offers;
 }
 
-function updateThriftbooksLink(container, resp, isbn) {
+function updateThriftbooksLink(offers, resp, isbn) {
   const { url, offer, otherEdition, permissionDenied } = resp;
   let details = `ISBN: ${isbn}`;
   if (permissionDenied) {
@@ -150,27 +150,23 @@ function updateThriftbooksLink(container, resp, isbn) {
     details += " • Same-edition price not verified";
   }
 
-  container.className = "tb-box";
+  offers.className = "tb-offers";
   const primary = renderThriftbooksListing(
     offer?.url ?? url, offer ? "Same edition on ThriftBooks" : "Find on ThriftBooks", offer, details,
   );
   if (otherEdition) {
     const alternative = renderThriftbooksListing(otherEdition.url, "Other edition", otherEdition);
     alternative.className += " tb-other-edition";
-    container.replaceChildren(primary, alternative);
+    offers.replaceChildren(primary, alternative);
   } else {
-    container.replaceChildren(primary);
+    offers.replaceChildren(primary);
   }
 }
 
 function renderThriftbooksListing(url, label, offer, details = "") {
   const row = createWidgetElement("div", "tb-row");
   const header = createWidgetElement("div", "tb-header");
-  const link = createWidgetElement("a", "tb-link", label);
-  link.href = url;
-  link.target = "_blank";
-  link.rel = "noopener noreferrer";
-  header.append(link);
+  header.append(createExternalLink(url, label));
 
   if (offer) {
     header.append(createWidgetElement("div", "tb-price", `$${offer.price.toFixed(2)}`));
@@ -183,6 +179,14 @@ function renderThriftbooksListing(url, label, offer, details = "") {
 
   row.append(header, createWidgetElement("div", "tb-sub", details));
   return row;
+}
+
+function createExternalLink(url, label) {
+  const link = createWidgetElement("a", "tb-link", label);
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  return link;
 }
 
 function createWidgetElement(tag, className, text) {

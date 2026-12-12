@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "ThriftBooks Link on Amazon",
+  "name": "Book Detour",
   "version": "0.2.4",
-  "description": "Adds a ThriftBooks search link with live pricing on Amazon book pages when an ISBN match is found.",
+  "description": "Find used copies of the same edition and search libraries while browsing Amazon book pages.",
   "host_permissions": [
     "*://*.amazon.com/*",
     "*://*.thriftbooks.com/*"
