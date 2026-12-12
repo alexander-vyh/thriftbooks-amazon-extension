@@ -56,6 +56,10 @@ The extension uses a clever manifest configuration that works on both Chrome and
 
 ## Installation
 
+### Firefox
+
+[Add ThriftBooks Link on Amazon to Firefox](https://addons.mozilla.org/en-US/firefox/addon/thriftbooks-link-on-amazon/) from Firefox Add-ons. Requires desktop Firefox 142 or later.
+
 ### Chrome (Developer Mode)
 
 1. Open Chrome and navigate to `chrome://extensions/`
@@ -71,8 +75,6 @@ The extension uses a clever manifest configuration that works on both Chrome and
 3. Navigate to the `thrift-on-amazon` directory
 4. Select `manifest.json`
 5. The extension will be loaded until you restart Firefox
-
-**Note**: For permanent installation in Firefox, you need to sign the extension through [addons.mozilla.org](https://addons.mozilla.org).
 
 ## How Price Fetching Works
 
