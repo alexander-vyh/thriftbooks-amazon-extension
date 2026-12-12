@@ -1,21 +1,30 @@
 {
   "manifest_version": 3,
   "name": "ThriftBooks Link on Amazon",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "Adds a ThriftBooks search link with live pricing on Amazon book pages when an ISBN match is found.",
   "host_permissions": [
-    "*://*.amazon.com/*",
-    "*://*.thriftbooks.com/*"
+    "https://www.amazon.com/*",
+    "https://www.thriftbooks.com/*"
   ],
   "background": {
     "scripts": ["background.js"]
   },
   "content_scripts": [
     {
-      "matches": ["*://*.amazon.com/*"],
+      "matches": ["https://www.amazon.com/*"],
       "js": ["content_script.js"],
       "css": ["ui/injected.css"],
       "run_at": "document_end"
     }
-  ]
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "@thriftbooks-amazon-extension.alexander-vyh",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": {
+        "required": ["websiteContent"]
+      }
+    }
+  }
 }

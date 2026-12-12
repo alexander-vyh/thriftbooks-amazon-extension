@@ -127,104 +127,67 @@ function injectLoadingState(isbn) {
     document.querySelector("#centerCol") ||
     document.body;
 
-  const box = document.createElement("div");
-  box.className = "tb-box tb-loading";
-  box.innerHTML = `
-    <div class="tb-row">
-      <div class="tb-header">
-        <span class="tb-spinner"></span>
-        <span class="tb-link-text">Checking ThriftBooks...</span>
-      </div>
-      <div class="tb-sub">ISBN: ${escapeHtml(isbn)}</div>
-    </div>
-  `;
+  const box = createWidgetElement("div", "tb-box tb-loading");
+  const row = createWidgetElement("div", "tb-row");
+  const header = createWidgetElement("div", "tb-header");
+  header.append(
+    createWidgetElement("span", "tb-spinner"),
+    createWidgetElement("span", "tb-link-text", "Checking ThriftBooks..."),
+  );
+  row.append(header, createWidgetElement("div", "tb-sub", `ISBN: ${isbn}`));
+  box.append(row);
 
   anchorTarget.prepend(box);
   return box;
 }
 
 function updateThriftbooksLink(container, resp, isbn) {
-  const { url, price, currency, priceType, permissionDenied } = resp;
-
-  // Build price display
-  let priceHtml = "";
-  if (price !== undefined) {
-    const prefix = priceType === "from" ? "from " : "";
-    // Show $ for USD, otherwise show currency code
-    const currencySymbol = (currency === "USD" || !currency) ? "$" : currency;
-    const priceText = `${prefix}${currencySymbol}${price.toFixed(2)}`;
-    priceHtml = `<div class="tb-price">${priceText}</div>`;
-  }
-
-  // Build status message
-  let statusHtml = "";
+  const { url, offer, otherEdition, permissionDenied } = resp;
+  let details = `ISBN: ${isbn}`;
   if (permissionDenied) {
-    statusHtml = ' • <button class="tb-enable-btn" data-isbn="' + escapeHtml(isbn) + '">Enable price checking</button>';
-  } else if (price === undefined) {
-    statusHtml = " • Price not available";
-  } else if (priceType === "from") {
-    statusHtml = " • Other editions available";
+    details += " • Price checks need ThriftBooks site access";
+  } else if (!offer) {
+    details += " • Same-edition price not verified";
   }
 
-  // Update container
   container.className = "tb-box";
-  container.innerHTML = `
-    <div class="tb-row">
-      <div class="tb-header">
-        <a class="tb-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">
-          Find on ThriftBooks
-        </a>
-        ${priceHtml}
-      </div>
-      <div class="tb-sub">
-        ISBN: ${escapeHtml(isbn)}${statusHtml}
-      </div>
-    </div>
-  `;
-
-  // Add click handler for enable button if permission denied
-  if (permissionDenied) {
-    const enableBtn = container.querySelector(".tb-enable-btn");
-    if (enableBtn) {
-      enableBtn.addEventListener("click", async (e) => {
-        e.preventDefault();
-        const isbn = e.target.dataset.isbn;
-
-        // Request permission from background (which will trigger user gesture)
-        const granted = await browser.permissions.request({
-          origins: ["*://*.thriftbooks.com/*"]
-        });
-
-        if (granted) {
-          // Permission granted! Refetch with prices
-          container.innerHTML = `
-            <div class="tb-row">
-              <div class="tb-header">
-                <span class="tb-spinner"></span>
-                <span class="tb-link-text">Loading prices...</span>
-              </div>
-            </div>
-          `;
-
-          const resp = await browser.runtime.sendMessage({
-            type: "TB_LOOKUP",
-            payload: { isbn }
-          });
-
-          if (resp && resp.ok) {
-            updateThriftbooksLink(container, resp, isbn);
-          }
-        }
-      });
-    }
+  const primary = renderThriftbooksListing(
+    offer?.url ?? url, offer ? "Same edition on ThriftBooks" : "Find on ThriftBooks", offer, details,
+  );
+  if (otherEdition) {
+    const alternative = renderThriftbooksListing(otherEdition.url, "Other edition", otherEdition);
+    alternative.className += " tb-other-edition";
+    container.replaceChildren(primary, alternative);
+  } else {
+    container.replaceChildren(primary);
   }
 }
 
-function escapeHtml(s) {
-  return String(s)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
+function renderThriftbooksListing(url, label, offer, details = "") {
+  const row = createWidgetElement("div", "tb-row");
+  const header = createWidgetElement("div", "tb-header");
+  const link = createWidgetElement("a", "tb-link", label);
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  header.append(link);
+
+  if (offer) {
+    header.append(createWidgetElement("div", "tb-price", `$${offer.price.toFixed(2)}`));
+    if (details) details += " • ";
+    if (offer.condition) details += `Condition: ${offer.condition} • `;
+    details += "Shipping total unknown";
+    if (offer.shippingEstimate) details += ` • Estimated shipping time: ${offer.shippingEstimate}`;
+    if (offer.shippingSurcharge) details += ` • Shipping surcharge: $${offer.shippingSurcharge.toFixed(2)}`;
+  }
+
+  row.append(header, createWidgetElement("div", "tb-sub", details));
+  return row;
+}
+
+function createWidgetElement(tag, className, text) {
+  const element = document.createElement(tag);
+  element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
 }
