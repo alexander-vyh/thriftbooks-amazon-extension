@@ -1,6 +1,6 @@
-# ThriftBooks Link on Amazon
+# Book Detour
 
-See ThriftBooks offers for the same edition while browsing compatible Amazon US book pages. The add-on uses the page's ISBN to match editions rather than relying on the title.
+Find used copies of the same edition and search libraries while browsing Amazon book pages. Book Detour uses the ISBN on compatible Amazon US book pages to find ThriftBooks offers and link to a WorldCat library search.
 
 ## Features
 
@@ -8,6 +8,7 @@ See ThriftBooks offers for the same edition while browsing compatible Amazon US 
 - **Same-edition offers**: Shows the lowest-priced available copy it can verify for the detected ISBN, with its condition and a direct link when available
 - **Separate alternatives**: Labels other editions separately, so their price never looks like the price for the Amazon edition
 - **Shipping clarity**: Shows a shipping estimate or surcharge when the retailer provides one, without guessing the total
+- **Find at a library**: Opens an ISBN search in WorldCat when clicked, without checking library availability in the background
 - **Link-only fallback**: Keeps the ThriftBooks search link when prices cannot be verified or ThriftBooks access is unavailable
 - **Amazon US only**: Looks for ISBNs on `www.amazon.com` book pages.
 
@@ -17,7 +18,7 @@ The separate Chrome development build is not part of the Firefox release.
 
 ### Firefox
 
-[Add ThriftBooks Link on Amazon to Firefox](https://addons.mozilla.org/en-US/firefox/addon/thriftbooks-link-on-amazon/) from Firefox Add-ons. Requires desktop Firefox 142 or later.
+[Add Book Detour to Firefox](https://addons.mozilla.org/en-US/firefox/addon/thriftbooks-link-on-amazon/) from Firefox Add-ons. Requires desktop Firefox 142 or later.
 
 ### Firefox (Temporary Add-on)
 
@@ -50,7 +51,7 @@ The JavaScript and CSS run as shipped without a bundling step. See [Testing](TES
 
 ## License
 
-Copyright © 2026 the ThriftBooks Link on Amazon contributors.
+Copyright © 2026 the Book Detour contributors.
 
 This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version (GPL-3.0-or-later).
 

@@ -27,7 +27,18 @@ class Element {
   }
 
   append(...children) {
+    for (const child of children) child.parentElement = this;
     this.children.push(...children);
+  }
+
+  prepend(child) {
+    child.parentElement = this;
+    this.children.unshift(child);
+  }
+
+  remove() {
+    const siblings = this.parentElement.children;
+    siblings.splice(siblings.indexOf(this), 1);
   }
 
   replaceChildren(...children) {
@@ -45,28 +56,34 @@ class Element {
   }
 }
 
-async function render(result = {}) {
-  let box;
+function startRender(result = {}, {
+  jsonLdIsbn = isbn,
+  details = "",
+  lookup = async () => ({ ok: true, url: searchUrl, ...result }),
+} = {}) {
+  const body = new Element("body");
+  body.innerText = details;
   const document = {
     documentElement: { dataset: {} },
     querySelector: () => null,
-    querySelectorAll: () => [{ textContent: JSON.stringify({ "@type": "Book", isbn }) }],
+    querySelectorAll: () => jsonLdIsbn
+      ? [{ textContent: JSON.stringify({ "@type": "Book", isbn: jsonLdIsbn }) }]
+      : [],
     createElement: (tag) => new Element(tag),
-    body: { prepend(element) { box = element; } },
+    body,
   };
-  const browser = {
-    runtime: {
-      async sendMessage() {
-        return { ok: true, url: searchUrl, queryType: "isbn", ...result };
-      },
-    },
-  };
-  await script.runInNewContext({ document, browser });
-  return box;
+  const done = script.runInNewContext({ document, browser: { runtime: { sendMessage: lookup } } });
+  return { body, done };
+}
+
+async function render(result, fixture) {
+  const { body, done } = startRender(result, fixture);
+  await done;
+  return body.children[0];
 }
 
 function listings(box) {
-  return box.children.map((row) => {
+  return box.children[0].children.map((row) => {
     const [header] = row.children;
     const [link, price] = header.children;
     assert.equal(link.tagName, "A");
@@ -110,6 +127,46 @@ test("missing ThriftBooks site access leaves the ISBN search link and an explana
   assert.deepEqual(listings(box), [["Find on ThriftBooks", searchUrl, undefined]]);
   assert.match(box.textContent, /Price checks need ThriftBooks site access/);
   assert.doesNotMatch(box.textContent, /Enable price checking/i);
+});
+
+test("keeps an ISBN-13 WorldCat search available while loading and after offers render", async () => {
+  let finishLookup;
+  const lookup = () => new Promise((resolve) => { finishLookup = resolve; });
+  const { body, done } = startRender({}, { lookup });
+  const [box] = body.children;
+  const [link] = box.children.at(-1).children;
+  assert.match(box.textContent, /Checking ThriftBooks/);
+  assert.equal(link.tagName, "A");
+  assert.equal(link.textContent, "Find at a library");
+  assert.equal(link.href, `https://search.worldcat.org/search?q=bn%3A${isbn}`);
+  assert.equal(link.target, "_blank");
+  assert.equal(link.rel, "noopener noreferrer");
+
+  finishLookup({ ok: true, url: searchUrl, offer, otherEdition });
+  await done;
+  assert.match(box.textContent, /Same edition on ThriftBooks/);
+  assert.equal(box.children.at(-1).children[0], link);
+});
+
+test("keeps the WorldCat link for a hyphenated ISBN-10 if the offer lookup rejects", async () => {
+  const box = await render({}, {
+    jsonLdIsbn: null,
+    details: "ISBN-10: 0-8044-2957-x",
+    lookup: async () => { throw new Error("Background unavailable"); },
+  });
+
+  const [link] = box.children[0].children;
+  assert.equal(box.textContent, "Find at a library");
+  assert.equal(link.href, "https://search.worldcat.org/search?q=bn%3A080442957X");
+});
+
+test("does not render a library link or request an offer on a page without an ISBN", async () => {
+  const box = await render({}, {
+    jsonLdIsbn: null,
+    details: "Model number: XYZ-123",
+    lookup: () => assert.fail("No lookup should occur without an ISBN"),
+  });
+  assert.equal(box, undefined);
 });
 
 test("offers without shipping details do not imply free shipping", async () => {

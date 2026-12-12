@@ -10,7 +10,7 @@ This package updates the [public desktop Firefox listing](https://addons.mozilla
    sh scripts/package-firefox.sh
    ```
 
-   The script prints the path to `dist/firefox/thriftbooks-link-on-amazon-<version>.zip`. Use the ZIP as-is; do not rename it to `.xpi` or ZIP the whole checkout.
+   The script prints the path to `dist/firefox/book-detour-<version>.zip`. Use the ZIP as-is; do not rename it to `.xpi` or ZIP the whole checkout.
 2. Run `unzip -l` on that ZIP. Check that `manifest.json` is at the ZIP root, the runtime files and license and privacy notices are present, and no Chrome manifest or development files are included.
 3. Run the [fixture checks and Firefox smoke steps](TESTING.md) using the actual ZIP for the temporary installation. Temporary installation does not verify the normal installation prompt.
 

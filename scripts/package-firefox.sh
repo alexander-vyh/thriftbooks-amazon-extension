@@ -3,7 +3,7 @@ set -eu
 
 cd "$(dirname "$0")/.."
 version=$(node -p 'require("./manifest.json").version')
-out="dist/firefox/thriftbooks-link-on-amazon-$version.zip"
+out="dist/firefox/book-detour-$version.zip"
 mkdir -p dist/firefox
 tmp=$(mktemp -d dist/firefox/.package.XXXXXX)
 trap 'rm -rf "$tmp"' 0
