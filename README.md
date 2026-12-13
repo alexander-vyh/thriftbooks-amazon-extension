@@ -1,6 +1,6 @@
 # Book Detour
 
-Find used copies of the same edition and search libraries while browsing Amazon book pages. Book Detour uses the ISBN on compatible Amazon US book pages to find ThriftBooks offers and link to a WorldCat library search.
+Find used copies of the same edition and search libraries while browsing Amazon book pages. Book Detour uses the ISBN on compatible Amazon US book pages to find ThriftBooks offers and open searches on AbeBooks, Bookshop.org, and WorldCat.
 
 ## Features
 
@@ -8,6 +8,7 @@ Find used copies of the same edition and search libraries while browsing Amazon 
 - **Same-edition offers**: Shows the lowest-priced available copy it can verify for the detected ISBN, with its condition and a direct link when available
 - **Separate alternatives**: Labels other editions separately, so their price never looks like the price for the Amazon edition
 - **Shipping clarity**: Shows a shipping estimate or surcharge when the retailer provides one, without guessing the total
+- **More bookstores**: Opens ISBN searches on AbeBooks and Bookshop.org when clicked, without checking their prices or stock in the background
 - **Find at a library**: Opens an ISBN search in WorldCat when clicked, without checking library availability in the background
 - **Link-only fallback**: Keeps the ThriftBooks search link when prices cannot be verified or ThriftBooks access is unavailable
 - **Amazon US only**: Looks for ISBNs on `www.amazon.com` book pages.
@@ -39,7 +40,9 @@ The extension sends the detected ISBN to ThriftBooks. It reads available copies 
 - **Shipping** is not included in the shown item price. If ThriftBooks provides a shipping estimate or surcharge, the extension labels it separately; check the retailer for the final cost.
 - **No verified offer** leaves a search link, not a price estimate or an out-of-stock claim. Requests have a shared eight-second timeout and omit cookies.
 
-Firefox shows the required **Website content** disclosure when you install the add-on. Lookups happen automatically; there is no per-lookup prompt. See the [privacy policy](PRIVACY.md) for what is sent and how to stop automatic lookups.
+AbeBooks and Bookshop.org are direct ISBN searches, not affiliate links. Book Detour leaves their prices and stock on the retailers' own sites instead of joining an affiliate program or scraping listings. Neither store is contacted until you click its link.
+
+Firefox shows the required **Website content** disclosure when you install the add-on. ThriftBooks lookups happen automatically; there is no per-lookup prompt. See the [privacy policy](PRIVACY.md) for what is sent and how to stop automatic lookups.
 
 ## Development and Testing
 

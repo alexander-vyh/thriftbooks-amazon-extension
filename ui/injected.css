@@ -65,16 +65,20 @@
   font-size: 14px;
 }
 
-.tb-library {
+.tb-search-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   font-size: 12px;
   line-height: 1.4;
 }
 
-.tb-offers + .tb-library {
+.tb-offers + .tb-search-links {
   margin-top: 8px;
 }
 
-.tb-library .tb-link {
+.tb-search-links .tb-link {
+  flex: none;
   font-weight: 400;
   text-decoration: underline;
 }
