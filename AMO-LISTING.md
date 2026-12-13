@@ -6,19 +6,19 @@ Book Detour
 
 ## Summary
 
-Find used copies of the same edition and search libraries while browsing Amazon book pages.
+See same-edition ThriftBooks offers and search other bookstores and libraries from Amazon US book pages.
 
 ## Description
 
-Shopping for a book on Amazon US? Book Detour uses the page's ISBN to help you find a used copy of the same edition or look for it at a library.
+Book Detour uses the ISBN on supported Amazon US book pages to check ThriftBooks for the same edition and help you search other stores and libraries. The panel appears only when the add-on detects an ISBN.
 
-When it finds an available copy it can verify for that ISBN, the add-on shows the item price and condition when known. Other editions are labeled separately, so their prices are not mistaken for the edition you're viewing. Shipping estimates or surcharges are shown separately when available; check ThriftBooks for the final price.
+Prices shown in the panel come from ThriftBooks only. Book Detour shows a verified same-edition item price and the condition when known. It labels other editions separately. Estimated shipping time and surcharges are shown separately when available; check ThriftBooks for the final cost.
 
-If a price for the same edition can't be verified, the main link opens a ThriftBooks search for the ISBN instead. If there is no detectable ISBN, the add-on does not add a panel.
+If the add-on's background lookup returns without a verified same-edition offer, the ThriftBooks row links to an ISBN search. If the background lookup itself fails, the ThriftBooks row disappears, but the AbeBooks, Bookshop.org, and WorldCat links remain.
 
-Select Search AbeBooks or Search Bookshop.org to search those stores by ISBN, or Find at a library to search WorldCat. The bookstore links aren't affiliate links: you see current prices and stock on each store's site. The add-on only opens these sites when you click.
+Select Search AbeBooks or Search Bookshop.org to search those stores by ISBN, or Find at a library to search WorldCat. These links open only when clicked and aren't affiliate links. Check the destination site for prices and availability.
 
-ThriftBooks lookups are automatic: the add-on sends the book's ISBN to ThriftBooks without cookies. Firefox discloses this as required Website content at installation. See the privacy policy for details and how to stop lookups.
+ThriftBooks lookups run automatically and send the book's ISBN without cookies. Firefox discloses this as required Website content at installation. See the privacy policy for details and how to stop lookups.
 
 ## Developer Hub selections
 
