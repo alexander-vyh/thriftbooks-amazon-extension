@@ -38,7 +38,7 @@ jobs:
           printf 'zip_path=%s\n' "$zip_path" >> "$GITHUB_OUTPUT"
       - name: Submit a new version to Mozilla Add-ons
         if: >-
-          github.repository == 'alexander-vyh/thriftbooks-amazon-extension' &&
+          github.repository_id == '1137430202' &&
           github.ref == 'refs/heads/main' &&
           (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
           vars.AMO_PUBLISH_ENABLED == 'true'
