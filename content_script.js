@@ -132,13 +132,26 @@ function injectBookPanel(isbn) {
   row.append(header, createWidgetElement("div", "tb-sub", `ISBN: ${isbn}`));
   offers.append(row);
 
-  const librarySearch = `https://search.worldcat.org/search?q=${encodeURIComponent(`bn:${isbn}`)}`;
-  const library = createWidgetElement("div", "tb-library");
-  library.append(createExternalLink(librarySearch, "Find at a library"));
-  box.append(offers, library);
+  // Use ordinary ISBN links: no affiliate tracking, price scraping, or requests before a click.
+  const searches = createWidgetElement("div", "tb-search-links");
+  searches.append(
+    createExternalLink(`https://www.abebooks.com/servlet/SearchResults?isbn=${isbn}`, "Search AbeBooks"),
+    createExternalLink(`https://bookshop.org/search?keywords=${bookshopIsbn(isbn)}`, "Search Bookshop.org"),
+    createExternalLink(`https://search.worldcat.org/search?q=${encodeURIComponent(`bn:${isbn}`)}`, "Find at a library"),
+  );
+  box.append(offers, searches);
 
   anchorTarget.prepend(box);
   return offers;
+}
+
+function bookshopIsbn(isbn) {
+  // Bookshop.org searches the ISBN-13 form, even when the page only shows ISBN-10.
+  if (isbn.length === 13) return isbn;
+  const stem = `978${isbn.slice(0, -1)}`;
+  let sum = 0;
+  for (let i = 0; i < stem.length; i++) sum += Number(stem[i]) * (i % 2 ? 3 : 1);
+  return `${stem}${(10 - sum % 10) % 10}`;
 }
 
 function updateThriftbooksLink(offers, resp, isbn) {

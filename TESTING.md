@@ -41,6 +41,7 @@ Run `node --test tests/*.test.*` to exercise offer matching, display, and the Fi
 | Other edition only | Primary ISBN search link and separate other-edition offer |
 | No verified price, no access, or offline | ISBN search link; no guessed price |
 | Click **Find at a library** on an ISBN-10 or ISBN-13 page | WorldCat opens in a new tab with that ISBN; no WorldCat lookup before clicking |
-| ThriftBooks lookup fails | Library link remains available |
+| Click **Search AbeBooks** or **Search Bookshop.org** | The store opens its ISBN search in a new tab; Bookshop.org gets the equivalent ISBN-13 for ISBN-10; no store lookup before clicking |
+| ThriftBooks lookup fails | Retailer and library search links remain available |
 | Shipping total unavailable | Item price is not presented as a delivered price |
 | Non-book or missing ISBN | No injection |

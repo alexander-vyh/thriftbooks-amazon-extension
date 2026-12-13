@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Book Detour",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "description": "Find used copies of the same edition and search libraries while browsing Amazon book pages.",
   "host_permissions": [
     "https://www.amazon.com/*",

@@ -16,7 +16,7 @@ When it finds an available copy it can verify for that ISBN, the add-on shows th
 
 If a price for the same edition can't be verified, the main link opens a ThriftBooks search for the ISBN instead. If there is no detectable ISBN, the add-on does not add a panel.
 
-Select Find at a library to open an ISBN search in WorldCat. The add-on doesn't contact WorldCat before you click or check whether a library copy is available.
+Select Search AbeBooks or Search Bookshop.org to search those stores by ISBN, or Find at a library to search WorldCat. The bookstore links aren't affiliate links: you see current prices and stock on each store's site. The add-on only opens these sites when you click.
 
 ThriftBooks lookups are automatic: the add-on sends the book's ISBN to ThriftBooks without cookies. Firefox discloses this as required Website content at installation. See the privacy policy for details and how to stop lookups.
 
@@ -34,6 +34,6 @@ No account or purchase is needed. The ZIP contains the readable runtime source; 
 1. Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…**, and select the submitted ZIP. Temporary installation doesn't show the normal install-time dialog. A normal fresh install shows the required Website content disclosure; there is no second prompt for individual lookups.
 2. Open *Where the Crawdads Sing*: https://www.amazon.com/dp/0735219095. On the product page, look for the Book Detour panel near the purchase area. It should show ISBN 9780735219090 or the equivalent 0735219095. If there is a verified price, the main link should lead to the matching edition on ThriftBooks. Otherwise, it should open an ISBN search. Live prices and inventory can change, so there is no fixed expected price.
 3. In the same tab, open *Clean Code*: https://www.amazon.com/dp/0132350882. Check that the panel reflects the new ISBN (9780132350884 or 0132350882), without retaining the previous offer. Any other-edition offer should be labeled separately and never used as the main price. If no same-edition offer can be verified, the main link should remain an ISBN search.
-4. Select **Find at a library**. WorldCat should open in a new tab with the ISBN from the Amazon page. The add-on should not contact WorldCat before you click.
+4. Select **Search AbeBooks**, **Search Bookshop.org**, or **Find at a library**. Each should open an ISBN search in a new tab. Bookshop.org uses the equivalent ISBN-13 for an ISBN-10. The add-on should not contact these sites before you click.
 5. Open the Fire TV Stick listing: https://www.amazon.com/dp/B0BP9MDCQZ. No Book Detour panel should appear on this non-book page.
-6. If Firefox exposes per-site controls, revoke ThriftBooks access but leave Amazon access enabled. Reload either book page. Both search links should remain, with no automatic request or offer price. To inspect requests, use **Inspect** beside the add-on in `about:debugging` and record in its Network panel while loading the book page. With access granted, the lookup goes to `https://www.thriftbooks.com` and omits cookies.
+6. If Firefox exposes per-site controls, revoke ThriftBooks access but leave Amazon access enabled. Reload either book page. The search links should remain, with no automatic request or offer price. To inspect requests, use **Inspect** beside the add-on in `about:debugging` and record in its Network panel while loading the book page. With access granted, the lookup goes to `https://www.thriftbooks.com` and omits cookies.

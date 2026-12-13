@@ -129,38 +129,47 @@ test("missing ThriftBooks site access leaves the ISBN search link and an explana
   assert.doesNotMatch(box.textContent, /Enable price checking/i);
 });
 
-test("keeps an ISBN-13 WorldCat search available while loading and after offers render", async () => {
+function searchLinks(box) {
+  return box.children.flatMap(({ children }) => children)
+    .filter(({ tagName }) => tagName === "A")
+    .map(({ textContent, href, target, rel }) => [textContent, href, target, rel]);
+}
+
+test("keeps ISBN-13 retailer and library searches available while loading and after offers render", async () => {
   let finishLookup;
   const lookup = () => new Promise((resolve) => { finishLookup = resolve; });
   const { body, done } = startRender({}, { lookup });
   const [box] = body.children;
-  const [link] = box.children.at(-1).children;
+  const expected = [
+    ["Search AbeBooks", `https://www.abebooks.com/servlet/SearchResults?isbn=${isbn}`, "_blank", "noopener noreferrer"],
+    ["Search Bookshop.org", `https://bookshop.org/search?keywords=${isbn}`, "_blank", "noopener noreferrer"],
+    ["Find at a library", `https://search.worldcat.org/search?q=bn%3A${isbn}`, "_blank", "noopener noreferrer"],
+  ];
   assert.match(box.textContent, /Checking ThriftBooks/);
-  assert.equal(link.tagName, "A");
-  assert.equal(link.textContent, "Find at a library");
-  assert.equal(link.href, `https://search.worldcat.org/search?q=bn%3A${isbn}`);
-  assert.equal(link.target, "_blank");
-  assert.equal(link.rel, "noopener noreferrer");
+  assert.deepEqual(searchLinks(box), expected);
 
   finishLookup({ ok: true, url: searchUrl, offer, otherEdition });
   await done;
   assert.match(box.textContent, /Same edition on ThriftBooks/);
-  assert.equal(box.children.at(-1).children[0], link);
+  assert.deepEqual(searchLinks(box), expected);
 });
 
-test("keeps the WorldCat link for a hyphenated ISBN-10 if the offer lookup rejects", async () => {
+test("preserves a hyphenated ISBN-10 across searches when the offer lookup rejects", async () => {
   const box = await render({}, {
     jsonLdIsbn: null,
     details: "ISBN-10: 0-8044-2957-x",
     lookup: async () => { throw new Error("Background unavailable"); },
   });
 
-  const [link] = box.children[0].children;
-  assert.equal(box.textContent, "Find at a library");
-  assert.equal(link.href, "https://search.worldcat.org/search?q=bn%3A080442957X");
+  assert.deepEqual(searchLinks(box), [
+    ["Search AbeBooks", "https://www.abebooks.com/servlet/SearchResults?isbn=080442957X", "_blank", "noopener noreferrer"],
+    ["Search Bookshop.org", "https://bookshop.org/search?keywords=9780804429573", "_blank", "noopener noreferrer"],
+    ["Find at a library", "https://search.worldcat.org/search?q=bn%3A080442957X", "_blank", "noopener noreferrer"],
+  ]);
+  assert.doesNotMatch(box.textContent, /Checking ThriftBooks|\$\d/);
 });
 
-test("does not render a library link or request an offer on a page without an ISBN", async () => {
+test("does not render search links or request an offer on a page without an ISBN", async () => {
   const box = await render({}, {
     jsonLdIsbn: null,
     details: "Model number: XYZ-123",
