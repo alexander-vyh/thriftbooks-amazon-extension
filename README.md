@@ -1,16 +1,15 @@
 # Book Detour
 
-Find used copies of the same edition and search libraries while browsing Amazon book pages. Book Detour uses the ISBN on compatible Amazon US book pages to find ThriftBooks offers and open searches on AbeBooks, Bookshop.org, and WorldCat.
+See same-edition ThriftBooks offers and search other bookstores and libraries from Amazon US book pages. Book Detour uses the ISBN on compatible book pages to find ThriftBooks offers and open searches on AbeBooks, Bookshop.org, and WorldCat.
 
 ## Features
 
 - **Smart ISBN detection**: Extracts ISBN-10 or ISBN-13 from Amazon product pages via JSON-LD and DOM parsing
-- **Same-edition offers**: Shows the lowest-priced available copy it can verify for the detected ISBN, with its condition and a direct link when available
-- **Separate alternatives**: Labels other editions separately, so their price never looks like the price for the Amazon edition
-- **Shipping clarity**: Shows a shipping estimate or surcharge when the retailer provides one, without guessing the total
+- **Same-edition offers**: Shows the lowest-priced available ThriftBooks copy it can verify for the detected ISBN, with its condition and a direct link when available
+- **Separate alternatives**: Labels other ThriftBooks editions separately, so their price never looks like the price for the Amazon edition
+- **Shipping clarity**: Shows an estimated shipping time or surcharge when ThriftBooks provides one, without guessing the total
 - **More bookstores**: Opens ISBN searches on AbeBooks and Bookshop.org when clicked, without checking their prices or stock in the background
 - **Find at a library**: Opens an ISBN search in WorldCat when clicked, without checking library availability in the background
-- **Link-only fallback**: Keeps the ThriftBooks search link when prices cannot be verified or ThriftBooks access is unavailable
 - **Amazon US only**: Looks for ISBNs on `www.amazon.com` book pages.
 
 The separate Chrome development build is not part of the Firefox release.
@@ -35,10 +34,12 @@ Use the [separate Chrome manifest and unpacked setup](TESTING.md#chrome-developm
 
 The extension sends the detected ISBN to ThriftBooks. It reads available copies from the retailer's structured data and checks the ISBN on each offer, rather than looking for a price near the ISBN in the page text. If ThriftBooks first shows a recommended edition, the extension checks the requested edition directly before giving up on a match.
 
-- **Same edition** shows a verified item price, the condition when known, and a direct offer link when available.
-- **Other edition** is separate and never supplies the primary price. When no same-edition offer can be verified, the primary link opens an ISBN search.
-- **Shipping** is not included in the shown item price. If ThriftBooks provides a shipping estimate or surcharge, the extension labels it separately; check the retailer for the final cost.
-- **No verified offer** leaves a search link, not a price estimate or an out-of-stock claim. Requests have a shared eight-second timeout and omit cookies.
+- **Same edition** shows a verified ThriftBooks item price, the condition when known, and a direct offer link when available.
+- **Other edition** is labeled separately and never supplies the same-edition price.
+- **Shipping** is not included in the shown item price. If ThriftBooks provides an estimated shipping time or surcharge, the extension labels it separately. Check ThriftBooks for the final cost.
+- **No verified offer**: If the add-on's background lookup returns without a verified same-edition offer, the ThriftBooks row links to an ISBN search. If the background lookup itself fails, the ThriftBooks row disappears, but the AbeBooks, Bookshop.org, and WorldCat links remain.
+
+ThriftBooks requests share an eight-second timeout and omit cookies.
 
 AbeBooks and Bookshop.org are direct ISBN searches, not affiliate links. Book Detour leaves their prices and stock on the retailers' own sites instead of joining an affiliate program or scraping listings. Neither store is contacted until you click its link.
 
